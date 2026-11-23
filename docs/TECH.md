@@ -8,7 +8,7 @@ model, the map component contract, testing and known debt.
 - User-facing interaction rules (what a click does, filters, selection
   semantics, copy) are **not** repeated here: see [BEHAVIOUR.md](BEHAVIOUR.md).
 - Product scope and the draft shared data model: [PROJECT.md](PROJECT.md) (§8, §8a, §8b).
-- Full token file: [reference/design-tokens.css](reference/design-tokens.css).
+- Design tokens for the rebuild: [design/tokens.css](design/tokens.css) (colours, fonts, radii, edges – see DESIGN.md). The first prototype's file [reference/design-tokens.css](reference/design-tokens.css) still holds the shell's layout sizes and timings.
   Sample data: `reference/sample-data/`. Test scripts: `reference/test-tools/`.
   Previous per-page docs: `reference/as-built/`.
 
@@ -365,7 +365,7 @@ Approach: **every colour, size, radius, shadow, timing and z-index lives in
 reads some via `cssPx('--x', fallback)` / `cssMs('--x', fallback)` (plain values
 only, not `calc()` tokens): `--menu-offset`, `--scroll-fade-distance`,
 `--popover-offset`, `--viewport-edge`, `--duration-slide`, `--duration-collapse`.
-Changing a token changes behaviour too. Full file: `reference/design-tokens.css`.
+Changing a token changes behaviour too. Old full file: `reference/design-tokens.css`; the new look (colours, fonts, radii, edges) is in `design/tokens.css` and DESIGN.md and replaces the colour / radius / shadow values listed here.
 
 | Group | Token = value |
 |---|---|
