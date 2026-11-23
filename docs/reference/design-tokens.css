@@ -1,0 +1,127 @@
+/* =====================================================================
+   TravelBuddy shell - design tokens
+   Every colour, size, radius, shadow, timing and layer used by the shell,
+   the components and the pages is defined here, so the look can be
+   changed in one place. JavaScript reads a few of them too (cssPx /
+   cssMs in js/utils/dom.js): --menu-offset, --scroll-fade-distance,
+   --popover-offset, --viewport-edge, --duration-slide and
+   --duration-collapse.
+   ===================================================================== */
+
+:root {
+    /* --- layout ------------------------------------------------------ */
+    --menu-size: 56px;            /* house circle = height of the top bar */
+    --menu-icon-size: 26px;       /* the house drawing inside the circle */
+    --menu-offset: 16px;          /* gap between the house icon and the window edge */
+    --menu-reach: 60px;           /* how far around the circle the mouse is "noticed" */
+    --side-width: calc(var(--menu-size) * 3);
+    --side-trigger-height: 250px; /* hover strip under the house icon that opens the side menu */
+    /* everything below the house icon starts here (icon + spacing above and below it) */
+    --below-icon: calc(var(--menu-offset) * 2 + var(--menu-size));
+
+    --headline-size: clamp(1.75rem, 1rem + 3vw, 2.5rem);   /* smaller on narrow screens */
+    --content-max-width: 720px;
+    --card-padding: 24px;
+    --card-gap: 12px;             /* space between the parts of the card */
+    --card-inset: 0px;            /* minimum space between the card and the window edge */
+    --viewport-edge: 8px;         /* popovers keep at least this far from the window edge */
+
+    /* popover (assign menu) */
+    --popover-width: 300px;
+    --popover-max-height: 360px;
+    --popover-offset: 6px;        /* gap between a popover and its button */
+
+    /* page title under the headline (docks at the top while scrolling) */
+    --title-size: 1.75rem;
+    --title-gap: 12px;            /* space between the title and the content below */
+    --docked-title-height: calc(var(--menu-offset) + var(--menu-size) + var(--title-gap));
+    --scroll-fade-distance: 24px; /* the list fades into the card over this distance under the docked title */
+
+    /* --- colours ----------------------------------------------------- */
+    --color-page: lightblue;
+    --color-surface: white;
+    --color-text: #1f2328;
+    --color-text-muted: #6b7280;
+    --color-text-soft: #4b5563;
+    --color-text-inverse: white;  /* text on coloured backgrounds */
+
+    --color-card: #24527a;
+    --color-card-border: rgba(255, 255, 255, 0.15);
+
+    --color-pill: #e3eefb;
+    --color-pill-hover: #c7dcf6;
+    --color-hover-tint: #f3f8fe;
+    --color-divider: #edf0f3;
+    --color-control-border: #8c959f;
+
+    --color-accent: #2563eb;
+    --color-accent-strong: #1d4ed8;
+    --color-highlight-rgb: 147, 197, 253;   /* glow after jumping to a category */
+
+    /* packing list: "has packed it" badge on an avatar, and the filter
+       (Vše / Moje) at the top of the card, which sits on the dark card */
+    --color-packed: #15803d;                       /* ✓ badge: this person packed the item */
+    --color-filter-track: rgba(255, 255, 255, 0.15); /* background of the filter */
+    --color-filter-text: rgba(255, 255, 255, 0.85);  /* label of the inactive option */
+    --avatar-badge-size: 14px;                     /* ✓ badge on an avatar (avatar is 26px) */
+
+    /* schematic map (css/components/trip-map.css): background colours */
+    --color-map-water: #cfe3f5;
+    --color-map-land: #f3f1e6;
+    --color-map-coast: #8fb6d9;
+
+    /* day colours (itinerary timeline + map routes). Day i uses
+       --color-day-((i % 6) + 1). Distinct in hue and lightness for colour-blind
+       readers, all with good contrast on white. */
+    --color-day-1: #1f5fd1;   /* blue */
+    --color-day-2: #d95f02;   /* orange */
+    --color-day-3: #1b8a3e;   /* green */
+    --color-day-4: #8a3fc7;   /* purple */
+    --color-day-5: #d6336c;   /* pink */
+    --color-day-6: #0b7f8c;   /* teal */
+
+    /* --- shape ------------------------------------------------------- */
+    --radius-pill: 999px;
+    --radius-card: 24px;
+    --radius-section: 16px;
+    --radius-row: 10px;
+    --radius-wrapped-pill: 18px;  /* pill that may wrap to 2 lines */
+    --radius-control: 6px;
+    --radius-focus: 4px;
+
+    --shadow-floating: 0 4px 14px rgba(0, 0, 0, 0.15);
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.15);
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.18);
+
+    --focus-ring: 2px solid var(--color-accent);
+
+    /* --- motion ------------------------------------------------------ */
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --duration-slide: 0.4s;       /* top bar, side menu, content push */
+    --duration-headline: 0.3s;    /* headline sliding up out of the window */
+    --delay-headline-return: 0.2s; /* headline waits this long for the bar to roll in before coming back */
+    --duration-collapse: 0.3s;    /* category open / close */
+    --duration-short: 0.25s;      /* item description, menu items */
+    --duration-fade: 0.2s;        /* colours, hover states */
+    --duration-press: 0.1s;       /* button press */
+    --duration-flash: 1.4s;       /* glow after jumping to a category */
+
+    /* --- layers (z-index) -------------------------------------------- */
+    --z-content: 1;               /* #mainContent, above the header */
+    --z-top-menu: 10;             /* house icon + top bar */
+    --z-side-trigger: 11;         /* hover strip, above the top bar's hover area */
+    --z-side-menu: 20;
+    --z-popover: 30;              /* assign menu, above everything */
+
+    /* --- type -------------------------------------------------------- */
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* small screens: a slightly tighter card */
+@media (max-width: 540px) {
+    :root {
+        --card-padding: 16px;
+        --radius-card: 20px;
+        --card-inset: var(--viewport-edge);
+    }
+}
