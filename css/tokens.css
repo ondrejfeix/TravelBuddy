@@ -1,0 +1,92 @@
+/* =====================================================================
+   TravelBuddy – design tokens (chosen direction "Trail with hairlines",
+   2026-11-23). The single source of every colour, font, radius and edge.
+   Light theme only for now; every colour is a token so a dark theme can
+   be added later by overriding these variables (e.g. under
+   [data-theme="dark"]) without touching components.
+   Layout sizes and animation timings of the shell are not decided yet:
+   take them from docs/reference/design-tokens.css (first prototype).
+   ===================================================================== */
+
+/* fonts (load in the page <head>):
+   https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap */
+
+:root {
+    /* --- colours: surfaces ------------------------------------------ */
+    --color-ground:        #E4D9C6;  /* page background – kraft brown */
+    --color-surface:       #F6F3EC;  /* cards, panels, popovers – sand */
+    --color-surface-soft:  #E9E1D2;  /* segmented-control track, subtle fills */
+    --color-border:        #CBBEA6;  /* 1 px hairlines – the only separator */
+
+    /* --- colours: text ------------------------------------------------ */
+    --color-ink:           #1F2A24;  /* main text (11+ : 1 on surfaces) */
+    --color-muted:         #4E5A52;  /* secondary text (5.2 : 1 on ground, 6.5 : 1 on surface) */
+    --color-on-primary:    #FFFFFF;  /* text on primary (8.5 : 1) */
+    --color-on-accent:     #1F2A24;  /* text on accent */
+
+    /* --- colours: brand ----------------------------------------------- */
+    --color-primary:       #24563F;  /* forest green – primary buttons, links, checks */
+    --color-accent:        #E0A23A;  /* amber – highlights, "plan changed", badges */
+
+    /* --- colours: days (routes, timeline dots, day markers) ----------- */
+    /* day N uses --color-day-((N - 1) % 6 + 1) */
+    --color-day-1: #24563F;  /* green  */
+    --color-day-2: #D9822B;  /* orange */
+    --color-day-3: #3B7EA1;  /* blue   */
+    --color-day-4: #8A5BB5;  /* purple */
+    --color-day-5: #C2477A;  /* pink   */
+    --color-day-6: #2E9C8F;  /* teal   */
+
+    /* --- colours: map ------------------------------------------------- */
+    --color-map-water:     #D3E3E8;
+    --color-map-land:      #EDE4D3;
+
+    /* --- type --------------------------------------------------------- */
+    --font-heading: "Archivo", "Inter", system-ui, sans-serif;
+    --font-body:    "Inter", system-ui, sans-serif;
+
+    --text-display: 34px;   /* page / tile title, 700 */
+    --text-h1:      30px;   /* trip name, 700, line-height 1.15 */
+    --text-h2:      20px;   /* day title, section title, 600 */
+    --text-h3:      16px;   /* card / category header, 700 */
+    --text-body:    15px;   /* line-height 1.5 */
+    --text-small:   13px;
+    --text-label:   11px;   /* uppercase, letter-spacing 0.08em, muted */
+
+    /* --- shape -------------------------------------------------------- */
+    --radius-sm:    8px;    /* inputs, small boxes */
+    --radius-md:    12px;   /* buttons, swatches, map inside a card */
+    --radius-lg:    20px;   /* cards, panels */
+    --radius-pill:  999px;  /* chips, filters, avatars */
+
+    --border-width: 1px;
+    --border:       var(--border-width) solid var(--color-border);
+    --shadow:       none;   /* decided: no shadows – edges come from hairlines */
+
+    /* --- controls ----------------------------------------------------- */
+    --control-height:    44px;  /* buttons, inputs (touch target) */
+    --control-height-sm: 36px;  /* segmented-control buttons */
+    --focus-ring: 2px solid var(--color-primary);
+    --focus-offset: 2px;
+}
+
+/* --- layout (app shell) ------------------------------------------------ */
+:root {
+    --sidebar-width: 264px;
+    --content-max: 1200px;     /* pages without sidebar */
+    --page-pad-x: 40px;
+    --page-pad-y: 32px;
+    --gap: 16px;
+    --gap-lg: 24px;
+    --color-neg: #A33A2A;      /* negative money (6.1 : 1 on surface) */
+    --color-primary-soft: #DDE7DF;  /* active nav, selected chips */
+    --color-input: #FBF9F4;    /* input background */
+    --color-placeholder: #6E776F;
+    --color-overlay: rgba(31, 42, 36, 0.42);  /* dialog backdrop */
+    --duration: 0.18s;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --z-sticky: 10; --z-popover: 40; --z-dialog: 60; --z-toast: 80;
+}
+@media (max-width: 720px) {
+    :root { --page-pad-x: 16px; --page-pad-y: 20px; --text-h1: 26px; --text-display: 28px; }
+}
