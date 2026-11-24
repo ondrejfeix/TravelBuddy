@@ -1,5 +1,27 @@
 # TravelBuddy – technical guide
 
+> **Current code (rebuild, 2026-11-24).** Sections 2–8 below describe the FIRST
+> prototype (deleted) and its lessons. The rebuilt Planner follows the same
+> constraints (§1) with this structure – read this box first:
+>
+> | Layer | Files | What it gives pages |
+> |---|---|---|
+> | Pages | `<page>.html` (copied from `_page-template.html`), `js/pages/<page>.js`, `css/pages/<page>.css` | one file trio per page; page script last, ends with `TB.page(name, init)` |
+> | Shell | `js/shell/shell.js`, `css/shell.css` | `TB.shell.trip(navId, render)` (sidebar + main, re-renders after every store change), `TB.shell.home(...)` (top bar + footer), `pageHead`, account menu (switch user, reset sample data, log out) |
+> | UI kit | `js/ui/ui.js`, `js/ui/map.js`, `css/components.css` | avatar(s), bars, money, dialog / form / edit / confirm, toast with undo, popover, menu, copy; schematic SVG map with day routes and highlights |
+> | Core | `js/core/tb.js`, `icons.js`, `store.js`, `session.js`, `perm.js`, `calc.js` | utilities (`TB.util`), icons, ONE store in localStorage `travelbuddy.v1` (schema 1, `update(fn, {trip, activity, undo})`, undo, cross-tab sync), demo session (`travelbuddy.session`, `?as=<userId>`), permissions (organiser / co-organiser / member), derived numbers (packing, balances, settle up, distances, trip state) |
+> | Data | `js/data/seed.js`, `seed-packing.js` | the sample state (`TB.seed.state()`), templates, activity suggestions; the data model is documented in the header of `seed.js` (draft of PROJECT.md §8a) |
+> | Tokens | `css/tokens.css` (= docs/design/tokens.css + layout tokens), `css/base.css` | all colours, type, radii, spacing |
+>
+> Every page re-renders its main area from the store after each change, keeping
+> UI-only state (filters, open sections, selection) in page variables. The
+> first prototype's scroll mechanics (docked title, header collapse, bottom
+> lock) are NOT used any more – the new shell is a plain sidebar layout.
+> "Today" is fixed at `TB.DEMO_TODAY` = 2026-05-24 so countdowns look the same.
+>
+> Tests: `tests/test_*.py` (Playwright, Python, Chrome) – run each with
+> `python3 -I tests/test_<name>.py`; they open the pages from `file://`.
+
 Everything a developer needs to rebuild the TravelBuddy prototype from scratch
 using only `docs/`: constraints, architecture, conventions, the shell
 mechanics (with the lessons that cost time), design tokens, the prototype data

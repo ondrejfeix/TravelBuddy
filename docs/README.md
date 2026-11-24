@@ -1,8 +1,8 @@
 # TravelBuddy – documentation
 
-Everything needed to rebuild the TravelBuddy web Planner demo from scratch.
-The first prototype's code was deleted on 2026-11-23; this folder is the
-source of truth.
+Everything about the TravelBuddy web Planner. The first prototype was deleted on
+2026-11-23 and rebuilt from these docs and the mockups in `templates/` (state:
+`../PROGRESS.md`).
 
 ## Read in this order
 
