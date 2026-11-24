@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelBuddy – plan the trip together, live it together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<!-- shared styles -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/shell.css">
+<!-- this page -->
+<link rel="stylesheet" href="css/pages/index.css">
+
+<!-- shared scripts (order matters) -->
+<script src="js/core/tb.js" defer></script>
+<script src="js/core/icons.js" defer></script>
+<script src="js/data/seed-packing.js" defer></script>
+<script src="js/data/seed.js" defer></script>
+<script src="js/core/store.js" defer></script>
+<script src="js/core/session.js" defer></script>
+<script src="js/core/perm.js" defer></script>
+<script src="js/core/calc.js" defer></script>
+<script src="js/ui/ui.js" defer></script>
+<script src="js/ui/map.js" defer></script>
+<script src="js/shell/shell.js" defer></script>
+<!-- this page (last) -->
+<script src="js/pages/index.js" defer></script>
+</head>
+<body>
+<div id="app">
+<header class="ix-top">
+  <div class="ix-wrap ix-top-in">
+    <span data-logo></span>
+    <nav class="ix-nav" aria-label="Main">
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#story">A trip with TravelBuddy</a>
+    </nav>
+    <div class="ix-auth" data-auth></div>
+  </div>
+</header>
+<main>
+<section class="ix-hero"><div class="ix-wrap ix-hero-in">
+  <div class="ix-hero-text">
+    <p class="label ix-eyebrow">For group trips</p>
+    <h1>Plan the trip together.<br>Live it together.</h1>
+    <p class="ix-lead">One shared place for your group: who brings what, where you go each day, what it costs – and an app in everyone's pocket that works even without signal on the trail.</p>
+    <div class="ix-cta-row" data-hero-cta></div>
+    <p class="small muted ix-hero-note" data-hero-note>Already have an account? <a href="login.html#login">Log in</a> · Got an invite link? It brings you straight to the trip.</p>
+  </div>
+  <div class="ix-preview" aria-label="Preview of the product" role="group">
+    <div class="ix-pv-pack card card-tight">
+      <div class="ix-pv-head"><strong>Packing list</strong><span class="small muted">68 % packed</span></div>
+      <ul class="ix-pv-list">
+        <li><span class="ix-pv-check on" aria-hidden="true">✓</span><span class="ix-pv-name"><strong>Hiking boots</strong><span class="small muted">You and Lucie</span></span><span data-pv-avatars="u-jakub:1,u-lucie:1"></span></li>
+        <li><span class="ix-pv-check" aria-hidden="true"></span><span class="ix-pv-name"><strong>First-aid kit</strong><span class="small muted">Tereza</span></span><span data-pv-avatars="u-tereza:0"></span></li>
+        <li><span class="ix-pv-check" aria-hidden="true"></span><span class="ix-pv-name"><strong>Power bank</strong><span class="small muted">Martin and Petr</span></span><span data-pv-avatars="u-martin:0,u-petr:1"></span></li>
+      </ul>
+    </div>
+    <div class="ix-pv-map card card-flush">
+      <div class="ix-pv-mapsvg" data-pv-map></div>
+      <div class="ix-pv-cap"><span class="ix-dot" aria-hidden="true"></span><strong>Day 2 · Belém</strong><span class="small muted">4 stops</span></div>
+    </div>
+    <div class="ix-phone" aria-hidden="true">
+      <div class="ix-phone-in">
+        <p class="label">Today · Day 3</p>
+        <strong class="ix-phone-title">Trip to Sintra</strong>
+        <span class="chip ix-phone-chip">Offline · up to date</span>
+        <div class="ix-phone-stop"><span class="small muted">Next · 10:00</span><strong>Pena Palace</strong></div>
+        <div class="ix-phone-stop"><span class="small muted">13:30</span><strong>Quinta da Regaleira</strong></div>
+        <span class="ix-phone-btn">+ Add expense</span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="ix-sec ix-alt" id="problem"><div class="ix-wrap">
+  <p class="label ix-eyebrow">The problem</p>
+  <h2 class="ix-h2">Group trips are planned in a chat, a spreadsheet and someone's memory</h2>
+  <div class="ix-grid ix-grid-4">
+    <article class="ix-card"><span class="ix-ico" data-icon="bag"></span><h3>Nobody knows who brings what</h3><p class="small muted">Three hair dryers, no first-aid kit.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="quote"></span><h3>The plan lives in a chat</h3><p class="small muted">Today's version is 200 messages up – and offline on the trail.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="coin"></span><h3>Money gets messy</h3><p class="small muted">Lost receipts and weeks of "who owes whom".</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="image"></span><h3>Memories are scattered</h3><p class="small muted">Photos on ten phones, and the album never gets made.</p></article>
+  </div>
+</div></section>
+
+<section class="ix-sec" id="how"><div class="ix-wrap">
+  <p class="label ix-eyebrow">How it works</p>
+  <h2 class="ix-h2">Two parts, one shared trip</h2>
+  <p class="ix-sub">Plan on a big screen before you go. Carry it on your phone while you travel. Everything lands in the same trip.</p>
+  <div class="ix-grid ix-grid-3">
+    <article class="ix-step card">
+      <div class="ix-step-head"><span class="label ix-step-n">01 · Before</span><span class="chip">On the web</span></div>
+      <p>Create the trip and invite friends with a link. Split the packing list, plan each day on the map, set the budget.</p>
+      <ul class="ix-ticks"><li>Packing list – who brings what</li><li>Days, places and routes</li><li>Budget</li></ul>
+    </article>
+    <article class="ix-step card ix-step-on">
+      <div class="ix-step-head"><span class="label ix-step-n">02 · During</span><span class="chip chip-primary">On your phone, offline</span></div>
+      <p>Follow today's plan and the map without signal. Tick off your items, note expenses in seconds, write about the day.</p>
+      <ul class="ix-ticks"><li>Today's plan and map</li><li>Expenses in seconds</li><li>Journal and photos</li></ul>
+    </article>
+    <article class="ix-step card">
+      <div class="ix-step-head"><span class="label ix-step-n">03 · After</span><span class="chip">On the web</span></div>
+      <p>See the fewest payments that settle everything, and turn everyone's entries and photos into a printed journal.</p>
+      <ul class="ix-ticks"><li>Settle up</li><li>Printable journal</li><li>Trip archive</li></ul>
+    </article>
+  </div>
+  <p class="small muted ix-note">All three share one trip: people · packing list · days and places · expenses · journal and photos.</p>
+</div></section>
+
+<section class="ix-sec ix-alt" id="features"><div class="ix-wrap">
+  <p class="label ix-eyebrow">Features</p>
+  <h2 class="ix-h2">Everything the group needs, in one trip</h2>
+  <div class="ix-grid ix-grid-3">
+    <article class="ix-card"><span class="ix-ico" data-icon="bag"></span><h3>Shared packing list</h3><p class="small muted">Assign items to people, see who has packed with a ✓, and filter to just your own list. Shared items once per group, personal items for everyone.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="map"></span><h3>Itinerary on a map</h3><p class="small muted">Plan each day with places, times and bookings. Every day gets its own coloured route, so the whole trip reads at a glance.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="coin"></span><h3>Expenses without awkwardness</h3><p class="small muted">Note what was paid and split between whom. Everyone has a trip account, and the app works out the fewest payments to settle up.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="book"></span><h3>A journal that writes itself</h3><p class="small muted">Days, places and routes are already filled in from the plan. Add a few lines and photos – then print it as a book of the trip.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="phone"></span><h3>Works offline</h3><p class="small muted">The phone app keeps the whole trip on the device and syncs new expenses and entries when you're back online.</p></article>
+    <article class="ix-card"><span class="ix-ico" data-icon="users"></span><h3>Built for the group</h3><p class="small muted">Organisers set it up, everyone plans together. Every item, place and expense shows who is responsible.</p></article>
+  </div>
+</div></section>
+
+<section class="ix-sec" id="story"><div class="ix-wrap">
+  <p class="label ix-eyebrow">A trip with TravelBuddy</p>
+  <h2 class="ix-h2">From the first invite to the printed journal</h2>
+  <ol class="ix-story">
+    <li style="--c:var(--color-day-1)"><strong>4 weeks before</strong><p class="small muted">Jakub creates "Portugal: Lisbon and around", invites nine friends and gets a suggested packing list for city + coast.</p></li>
+    <li style="--c:var(--color-day-2)"><strong>2 weeks before</strong><p class="small muted">The group plans four days on the web. Each day shows up on the map as its own coloured route.</p></li>
+    <li style="--c:var(--color-day-3)"><strong>Departure week</strong><p class="small muted">The list is 68 % packed. Martin still hasn't ticked his adapter – he gets a reminder.</p></li>
+    <li style="--c:var(--color-day-4)"><strong>On the trip</strong><p class="small muted">No signal on the Sintra trail, but today's plan is on every phone. Tereza notes the group lunch: 84 €, split between six.</p></li>
+    <li style="--c:var(--color-day-5)"><strong>After the trip</strong><p class="small muted">Three transfers settle everything, and Jakub prints a book of the trip for everyone.</p></li>
+  </ol>
+  <div class="ix-final">
+    <div><h2>Your next group trip starts with one link</h2><p>Create the trip, send the link, and plan it together. Or look around a sample trip to Lisbon first.</p></div>
+    <div class="ix-cta-row" data-final-cta></div>
+  </div>
+</div></section>
+</main>
+<footer class="ix-foot"><div class="ix-wrap ix-foot-in"><span data-logo></span><span class="small muted">Plan the trip together, live it together. · © TravelBuddy</span></div></footer>
+</div>
+</body>
+</html>

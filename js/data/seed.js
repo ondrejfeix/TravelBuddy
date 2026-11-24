@@ -734,7 +734,7 @@ TB.seed = TB.seed || {};
       "createdBy": "u-tereza"
      }
     ],
-    "settlements": []
+    "settlements": [{"id": "st1", "from": "u-tomas", "to": "u-jakub", "amount": 260.4, "date": "2026-05-10"}, {"id": "st2", "from": "u-klara", "to": "u-jakub", "amount": 240.4, "date": "2026-05-11"}, {"id": "st3", "from": "u-david", "to": "u-jakub", "amount": 226.4, "date": "2026-05-12"}, {"id": "st4", "from": "u-eliska", "to": "u-jakub", "amount": 56.4, "date": "2026-05-13"}, {"id": "st5", "from": "u-eliska", "to": "u-tereza", "amount": 78, "date": "2026-05-14"}, {"id": "st6", "from": "u-lucie", "to": "u-tereza", "amount": 170.4, "date": "2026-05-15"}, {"id": "st7", "from": "u-petr", "to": "u-tereza", "amount": 197.2, "date": "2026-05-16"}, {"id": "st8", "from": "u-petr", "to": "u-anna", "amount": 1.2, "date": "2026-05-17"}, {"id": "st9", "from": "u-martin", "to": "u-anna", "amount": 60.4, "date": "2026-05-18"}]
    },
    "journal": {
     "templateId": null,
