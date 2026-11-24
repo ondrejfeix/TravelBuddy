@@ -1,0 +1,27 @@
+/* TravelBuddy – Budget page styles (prefix .bd-). Tokens from css/tokens.css. */
+.bd-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.bd-sum { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.bd-big { font-family: var(--font-heading); font-size: 30px; font-weight: 700; line-height: 1.1; margin: 0; }
+.bd-big small { font-size: 16px; font-weight: 500; color: var(--color-muted); }
+.bd-cats, .bd-exp, .bd-acc, .bd-settle { display: flex; flex-direction: column; gap: 14px; }
+.bd-catlist { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.bd-catlist li { display: flex; flex-direction: column; gap: 6px; }
+.bd-cat-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bd-table .nowrap { white-space: nowrap; }
+.bd-table td, .bd-table th { padding-left: 10px; padding-right: 10px; }
+.bd-payer { display: inline-flex; align-items: center; gap: 8px; }
+.bd-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.bd-transfers { list-style: none; display: flex; flex-direction: column; }
+.bd-transfers li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: var(--border); flex-wrap: wrap; }
+.bd-transfers li:last-child { border-bottom: 0; }
+.bd-tr-who { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bd-tr-amt { font-weight: 700; margin-left: 4px; }
+.bd-done { opacity: 0.85; }
+.bd-h3 { font-size: 15px; margin-top: 8px; }
+.bd-settle:focus { outline: none; }
+.bd-cur { background: var(--color-surface-soft); color: var(--color-muted); }
+.bd-receipt { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed var(--color-border); border-radius: var(--radius-md); }
+.bd-receipt .small { flex: 1; }
+.bd-receipt-ic { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--color-surface-soft); display: inline-flex; align-items: center; justify-content: center; color: var(--color-muted); }
+@media (max-width: 1100px) { .bd-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bd-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .bd-summary { grid-template-columns: minmax(0, 1fr); } .bd-big { font-size: 26px; } .bd-sum { padding: 16px; } }

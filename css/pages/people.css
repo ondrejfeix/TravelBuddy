@@ -1,0 +1,21 @@
+/* TravelBuddy – People page styles (prefix .pp-). Tokens from css/tokens.css. */
+.pp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.pp-invite, .pp-roles { display: flex; flex-direction: column; gap: 16px; }
+.pp-roles > div { display: flex; flex-direction: column; gap: 2px; }
+.pp-linkrow { display: flex; gap: 10px; }
+.pp-linkrow .input { flex: 1; min-width: 0; }
+.pp-switch { align-items: flex-start; }
+.pp-switch input { margin-top: 2px; }
+.pp-switch > span { display: flex; flex-direction: column; }
+.pp-members { padding-bottom: 0; }
+.pp-mem-head { padding: 24px 24px 12px; }
+.pp-table th:first-child, .pp-table td:first-child { padding-left: 24px; }
+.pp-table th:last-child, .pp-table td:last-child { padding-right: 20px; }
+.pp-person { display: inline-flex; align-items: center; gap: 12px; }
+.pp-role { width: auto; min-width: 150px; min-height: 40px; }
+.pp-joined { display: inline-flex; align-items: center; gap: 6px; }
+.pp-inv-actions { display: inline-flex; gap: 12px; margin-left: 12px; }
+.pp-org { background: var(--color-primary); color: var(--color-on-primary); }
+.pp-note { padding: 14px 24px; border-top: var(--border); }
+@media (max-width: 900px) { .pp-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .pp-mem-head { padding: 16px 16px 8px; } .pp-linkrow { flex-wrap: wrap; } }
