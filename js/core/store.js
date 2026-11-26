@@ -1,59 +1,72 @@
 /**
- * TravelBuddy – the data store. One state object, kept in localStorage.
+ * TravelBuddy – the data store. The pages work with ONE state object, exactly
+ * as before; underneath, every change is saved to the backend (TB.backend:
+ * Supabase, or the local one for development and tests).
  *
  *   TB.store.state            the whole state (read it, never mutate it directly)
  *   TB.store.trip(id)         a trip by id (or undefined)
  *   TB.store.user(id)         a user by id
  *   TB.store.update(fn, opts) THE way to change data:
  *        TB.store.update((s) => { …mutate s… }, { trip: tripId, activity: 'added "Sunscreen"', undo: true })
- *      - runs fn on the state, saves, notifies subscribers;
+ *      - runs fn on the state, shows the change at once (subscribers), and
+ *        saves it in the background (only what changed: TB.model.diff);
  *      - opts.activity: adds an entry to that trip's activity feed (by the
  *        signed-in user), e.g. 'added a stop: Cabo da Roca';
- *      - opts.undo: keeps a snapshot so TB.store.undo() can revert this change
- *        (used by the "Undo" button in toasts after deletes).
+ *      - opts.undo: keeps a snapshot so TB.store.undo() can revert this change.
  *   TB.store.undo()           revert the last update made with { undo: true }
- *   TB.store.subscribe(fn)    fn(state) after every change (also on changes
- *                             saved in another tab); returns an unsubscribe fn
- *   TB.store.reset()          back to the sample data (TB.seed.state())
+ *   TB.store.subscribe(fn)    fn(state) after every change, including changes
+ *                             other people make (live); returns an unsubscribe fn
+ *   TB.store.reload()         → Promise: load everything again from the backend
+ *   TB.store.saved()          → Promise: resolves when all changes are saved
+ *   TB.store.reset()          local backend only: back to the sample data
  *   TB.store.uid(prefix)      new id
  *
- * Saved under localStorage key 'travelbuddy.v1' with a schema number; a
- * different schema (or broken JSON) falls back to the sample data. Every
- * localStorage access is wrapped in try/catch: without storage the app
- * still works for the current page view.
+ * If saving fails (no connection, or the access rules refuse it) the user sees
+ * a toast and the store reloads what the server really has.
  */
 TB.store = (() => {
-    const KEY = 'travelbuddy.v1';
-    const SCHEMA = 1;
-    let state = load();
+    const M = TB.model;
+    let state = { schema: 1, users: [], trips: [], invitations: [] };
+    let synced = M.clone(state);      // what we believe the backend has
     let undoSnapshot = null;
     const subs = new Set();
+    let queue = Promise.resolve(), pending = 0, reloadWanted = false, reloadTimer = null;
+    const backend = () => TB.backend;
 
-    function load() {
-        try {
-            const raw = localStorage.getItem(KEY);
-            if (raw) {
-                const s = JSON.parse(raw);
-                if (s && s.schema === SCHEMA && Array.isArray(s.trips)) return s;
-            }
-        } catch (err) { /* no storage or broken data: start from the sample */ }
-        return TB.seed.state();
-    }
-    function save() {
-        try { localStorage.setItem(KEY, JSON.stringify(state)); }
-        catch (err) { console.warn('[TravelBuddy] could not save', err); }
-    }
     const notify = () => subs.forEach((fn) => { try { fn(state); } catch (e) { console.error(e); } });
+    const me = () => (TB.session ? TB.session.userId() : null);
+
+    async function init() {
+        const uid = me();
+        if (uid) state = await backend().loadAll(uid);
+        synced = M.clone(state);
+        backend().subscribe(() => scheduleReload());
+    }
+
+    function save() {
+        const ops = M.diff(synced, state, me());
+        synced = M.clone(state);
+        if (!ops.length) return;
+        pending++;
+        queue = queue
+            .then(() => backend().apply(ops))
+            .catch((err) => {
+                console.error('[TravelBuddy] could not save', err);
+                if (TB.ui && TB.ui.toast) TB.ui.toast('Your last change could not be saved. Showing the latest saved version.');
+                reloadWanted = true;
+            })
+            .finally(() => { pending--; if (!pending && reloadWanted) scheduleReload(0); });
+    }
 
     function update(fn, opts = {}) {
         if (opts.undo) undoSnapshot = JSON.stringify(state);
         fn(state);
         if (opts.activity && opts.trip) {
             const t = state.trips.find((x) => x.id === opts.trip);
-            const me = TB.session && TB.session.userId();
-            if (t && me) {
+            const uid = me();
+            if (t && uid) {
                 t.activity = t.activity || [];
-                t.activity.unshift({ id: TB.util.id('a'), at: nowStamp(), userId: me, text: opts.activity });
+                t.activity.unshift({ id: TB.util.id('a'), at: nowStamp(), userId: uid, text: opts.activity });
                 t.activity.length = Math.min(t.activity.length, 60);
             }
         }
@@ -67,32 +80,40 @@ TB.store = (() => {
         save(); notify();
         return true;
     }
-    function reset() {
-        state = TB.seed.state();
-        undoSnapshot = null;
-        save(); notify();
+
+    // someone else changed something: load again (after our own saves are done)
+    function scheduleReload(delay = 250) {
+        reloadWanted = true;
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => { if (!pending) reload().catch((e) => console.error('[TravelBuddy] reload failed', e)); }, delay);
     }
-    // demo clock: the date is TB.DEMO_TODAY, the time is the real time of day
+    async function reload() {
+        const uid = me();
+        if (!uid) return;
+        reloadWanted = false;
+        const fresh = await backend().loadAll(uid);
+        if (pending) { reloadWanted = true; return; }   // we changed something meanwhile: try again after saving
+        synced = M.clone(fresh);
+        if (M.canonical(fresh) !== M.canonical(state)) { state = fresh; notify(); }
+    }
+    const saved = () => queue.then(() => undefined);
+
+    function reset() {
+        if (backend().reset) backend().reset();
+        undoSnapshot = null;
+    }
     function nowStamp() {
         const d = new Date();
         return `${TB.util.today()}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    // changes made in another tab (e.g. a second window signed in as someone else)
-    window.addEventListener('storage', (e) => {
-        if (e.key !== KEY) return;
-        state = load();
-        notify();
-    });
-
     return {
         get state() { return state; },
         trip: (id) => state.trips.find((t) => t.id === id),
         user: (id) => state.users.find((u) => u.id === id),
-        update, undo, reset, save,
+        update, undo, reset, reload, saved, init,
         subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
         uid: (prefix) => TB.util.id(prefix),
-        now: nowStamp,
-        KEY
+        now: nowStamp
     };
 })();

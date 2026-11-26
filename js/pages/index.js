@@ -4,7 +4,8 @@
  *   - logos (TB.shell.logo), icons (TB.icon), the header / hero / CTA buttons
  *     (signed-out: Log in / Sign up / Try the sample trip; signed-in: Open my trips),
  *   - the hero preview (avatars, schematic map of the Lisbon sample from TB.seed.state()).
- * "Try the sample trip" signs in as u-jakub (TB.session.signIn) and opens trip.html?trip=t-lisbon.
+ * "Try the sample trip" (demo mode only) opens trip.html?trip=t-lisbon&as=u-jakub. In real mode it
+ * becomes a "Create a free account" link.
  * Uses: TB.shell.logo, TB.session, TB.ui.avatar, TB.map.svg, TB.icon, TB.util.
  */
 TB.page('index', () => {
@@ -14,7 +15,8 @@ TB.page('index', () => {
     qsa('[data-logo]').forEach((el) => { el.outerHTML = TB.shell.logo('index.html'); });
     qsa('[data-icon]').forEach((el) => { el.innerHTML = TB.icon(el.dataset.icon, 22); });
 
-    const sample = '<button type="button" class="btn" data-sample>Try the sample trip</button>';
+    const sample = TB.session.isDemo ? '<button type="button" class="btn" data-sample>Try the sample trip</button>'
+        : '<a class="btn" href="login.html#signup">Create a free account</a>';
     if (signedIn) {
         qs('[data-auth]').innerHTML = '<a class="btn btn-primary btn-sm" href="home.html">Open my trips</a>';
         qs('[data-hero-cta]').innerHTML = `<a class="btn btn-primary" href="home.html">Open my trips</a>${sample}`;
@@ -25,9 +27,11 @@ TB.page('index', () => {
         qs('[data-hero-cta]').innerHTML = `<a class="btn btn-primary" href="login.html#signup">Sign up</a>${sample}`;
         qs('[data-final-cta]').innerHTML = `<a class="btn btn-accent" href="login.html#signup">Sign up</a>${sample.replace('class="btn"', 'class="btn ix-btn-light"')}`;
     }
+    if (!TB.session.isDemo) {
+        qsa('p').forEach((el) => { if (el.textContent.includes('Or look around a sample trip')) el.textContent = 'Create the trip, send the link, and plan it together.'; });
+    }
     on(document.body, 'click', '[data-sample]', () => {
-        TB.session.signIn('u-jakub');
-        location.href = TB.util.href('trip.html', { trip: 't-lisbon' });
+        location.href = TB.util.href('trip.html', { trip: 't-lisbon', as: 'u-jakub' });
     });
 
     // hero preview – always the pristine sample, independent of local edits

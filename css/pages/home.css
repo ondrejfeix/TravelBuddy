@@ -79,14 +79,14 @@
 #invitations { scroll-margin-top: 80px; }
 
 @media (max-width: 1000px) {
-    .hm-top { grid-template-columns: 1fr; }
+    .hm-top { grid-template-columns: minmax(0, 1fr); }
     .hm-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hm-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hm-steps { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
     .hm-head h1 { font-size: 30px; }
-    .hm-dates { grid-template-columns: 1fr 1fr; }
+    .hm-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .hm-dates > :first-child { grid-column: 1 / -1; }
     .hm-checks, .hm-grid4 { grid-template-columns: 1fr; }
     .hm-stats { grid-template-columns: 1fr 1fr; gap: 16px; }

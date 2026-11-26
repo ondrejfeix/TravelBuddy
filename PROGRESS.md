@@ -4,7 +4,30 @@ Short log so a new session can pick up where the last one stopped.
 Scope and features: `docs/PROJECT.md` · rules: `docs/BEHAVIOUR.md` · look:
 `docs/DESIGN.md` · code structure: `docs/TECH.md` (box at the top).
 
-## State (2026-11-24)
+## State (2026-11-26) – real accounts for user testing (branch `testing-supabase`)
+
+Testers can now use the Planner together with real accounts: data is saved in
+Supabase and changes by others show up live. Setup and testing: `docs/SUPABASE.md`.
+
+- Data layer: `js/core/model.js` (state ↔ rows, diff), `backend-supabase.js`,
+  `backend-local.js`, `store.js` (same API for the pages, saves in the
+  background), `session.js` (sign-in, start-up `TB.ready`), `js/config.js`.
+- Opened as a file → local backend with the sample data (development, tests);
+  on GitHub Pages → Supabase. `?backend=local|supabase|auto` overrides.
+- Database: `supabase/schema.sql` (tables, access rules, triggers, `join_trip`);
+  `supabase/demo.sql` (demo log-ins jakub@ / eliska@example.com, password
+  `travelbuddy-demo`, with the sample trips). Access rules tested on
+  PostgreSQL 16 with a mocked auth schema: 51 checks (not in the repo).
+- Pages: real sign up / log in, empty start for new accounts, join by invite
+  link (`home.html?join=CODE`), invites by email (`invite:<email>` until that
+  person signs up), account menu without demo items.
+- Tests: 245 checks in 6 files (new `tests/test_accounts.py`), all passing in
+  local mode. Not yet verified against the live Supabase project.
+- Known limits: journal entries/photos can't be added on the web (phone app
+  job), schematic map, last save wins on the same item, finer permissions
+  (e.g. only managers add packing items) are checked by the app only.
+
+## State (2026-11-24) – sample-data prototype (branch `main-demo`)
 
 The web Planner prototype is rebuilt from scratch on the approved mockups
 (`docs/templates/*.png`), with full editing and sample data. All pages work

@@ -11,6 +11,11 @@ any password), or open any app page with `?as=u-jakub` / `?as=u-tereza` to be so
 directly (two windows = two people). Everything you change is saved in this browser
 (localStorage); **Account menu › Reset sample data** brings the demo back.
 
+## Testing with real accounts
+On a website (GitHub Pages) the same pages use real accounts and shared data in
+Supabase, so testers can plan trips together; demo log-ins `jakub@example.com` /
+`eliska@example.com` (password `travelbuddy-demo`). Setup: `docs/SUPABASE.md`.
+
 ## Pages
 | Page | File |
 |---|---|

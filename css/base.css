@@ -33,3 +33,7 @@ ul, ol { margin: 0; padding: 0; }
 
 @media print { .no-print { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* start-up: shown until the data is loaded (TB.page) */
+.tb-loading { max-width: 560px; margin: 96px auto; padding: 0 24px; text-align: center; color: var(--color-muted); }
+.tb-loading h1 { color: var(--color-ink); margin-bottom: 8px; }

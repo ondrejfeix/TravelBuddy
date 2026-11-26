@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     titles = lambda d: pg.evaluate(f"[...document.querySelectorAll('#it-day-{d} .it-title')].map(e=>e.textContent)")
     def fresh(page='itinerary.html', q=''):
-        pg.goto(URL(page, q)); pg.evaluate('localStorage.removeItem("travelbuddy.v1")'); pg.goto(URL(page, q)); pg.wait_for_selector('main h1')
+        pg.goto(URL(page, q)); pg.evaluate('localStorage.clear()'); pg.goto(URL(page, q)); pg.wait_for_selector('main h1')
     def dlg_primary(): pg.click('.dialog-foot button:last-child'); pg.wait_for_selector('.dialog', state='detached')
 
     # ---- itinerary editing

@@ -19,7 +19,7 @@
  *   href(page, params)    'packing.html?trip=t-lisbon'
  *   clone(obj)            deep copy of plain data
  *   daysBetween(a, b)     whole days from ISO date a to b
- *   today()               ISO date of "today" in the demo (TB.DEMO_TODAY)
+ *   today()               ISO date of today (with the local sample data: TB.DEMO_TODAY)
  */
 window.TB = window.TB || {};
 
@@ -74,19 +74,31 @@ TB.util = (() => {
         return page + (q ? '?' + q : '');
     }
     const clone = (o) => JSON.parse(JSON.stringify(o));
-    const today = () => TB.DEMO_TODAY;
+    const today = () => {
+        if (TB.config && TB.config.demoClock) return TB.DEMO_TODAY;
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
     const initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
     return { esc, qs, qsa, on, id, money, date, dateRange, daysBetween, addDays, plural, param, href, clone, today, initials, MO, WD };
 })();
 
 /* TB.page(name, init): every page script ends with this. It waits for the
-   DOM, runs init(), and logs (never throws) so one broken page part does
-   not blank the screen. */
+   DOM and for TB.ready (signed-in user and data loaded), runs init(), and
+   logs (never throws) so one broken page part does not blank the screen. */
 TB.page = function (name, init) {
+    const app = () => document.getElementById('app');
     const run = () => {
-        try { init(); }
-        catch (err) { console.error(`[TravelBuddy] page "${name}" failed:`, err); }
+        if (app() && !app().children.length) app().innerHTML = '<p class="tb-loading" role="status">Loading…</p>';
+        Promise.resolve(TB.ready).then(() => {
+            if (TB.startupError) {
+                if (app()) app().innerHTML = `<div class="tb-loading" role="alert"><h1>Could not load TravelBuddy</h1><p>${TB.util.esc(TB.startupError.message || TB.startupError)}</p><p><button class="btn" onclick="location.reload()">Try again</button></p></div>`;
+                return;
+            }
+            try { init(); }
+            catch (err) { console.error(`[TravelBuddy] page "${name}" failed:`, err); }
+        });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
     else run();

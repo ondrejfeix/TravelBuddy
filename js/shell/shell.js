@@ -38,6 +38,8 @@ TB.shell = (() => {
     }
 
     function userMenu(anchor) {
+        const logout = { label: 'Log out', icon: 'logout', onSelect: async () => { await TB.session.signOut(); location.href = 'index.html'; } };
+        if (!TB.session.isDemo) { TB.ui.menu(anchor, [logout]); return; }
         TB.ui.menu(anchor, [
             { label: 'Switch user', icon: 'users', onSelect: () => { location.href = 'login.html?switch=1'; } },
             { label: 'Reset sample data', icon: 'undo', onSelect: async () => {
@@ -45,7 +47,7 @@ TB.shell = (() => {
                     TB.store.reset(); location.reload();
                 }
             } },
-            { label: 'Log out', icon: 'logout', onSelect: () => { TB.session.signOut(); location.href = 'index.html'; } }
+            logout
         ]);
     }
 
@@ -72,7 +74,7 @@ TB.shell = (() => {
                 <button type="button" class="trip-switch" data-trip-switch aria-haspopup="true" aria-expanded="false"><span class="t"><span class="label">Trip</span><strong>${esc(t.name)}</strong></span>${TB.icon('down', 18)}</button>
                 <nav class="sidenav" aria-label="Trip">${NAV.map((n) => `<a href="${href(n.page, { trip: t.id })}"${n.id === active ? ' aria-current="page"' : ''}>${TB.icon(n.icon)}<span>${n.label}</span>${c[n.id] ? `<span class="count">${esc(c[n.id])}</span>` : ''}</a>`).join('')}</nav>
                 <div class="side-foot"><div class="row" style="gap:10px;flex-wrap:nowrap">${TB.ui.avatar(me, { size: 36, ring: 'var(--color-ground)' })}<span style="display:flex;flex-direction:column;min-width:0;flex:1"><strong style="font-size:14px">${esc(me.name)}</strong><span class="small muted">${esc(TB.perm.roleLabel(role))}</span></span><button type="button" class="btn btn-icon btn-sm btn-ghost" data-user-menu aria-label="Account menu" aria-haspopup="true">${TB.icon('more', 18)}</button></div>
-                <span class="chip chip-accent" style="align-self:flex-start">Demo · sample data</span></div>`;
+                ${TB.session.isDemo ? '<span class="chip chip-accent" style="align-self:flex-start">Demo · sample data</span>' : ''}</div>`;
             render(main, { trip: t, me, uid, role, isManager: TB.perm.isManager(t, uid), first });
             first = false;
         }
@@ -91,7 +93,7 @@ TB.shell = (() => {
         const me = TB.session.requireUser(); if (!me) return;
         const root = document.getElementById('app') || document.body;
         root.innerHTML = `<header class="topbar"><div class="topbar-inner"></div></header><main class="page" id="main" tabindex="-1"></main>
-            <footer class="footer"><div class="footer-inner">${logo('home.html')}<nav aria-label="Footer"><a href="#">Help</a><a href="#">Privacy</a><a href="#">Terms</a><button type="button" class="link-btn" data-logout style="color:var(--color-muted);font-weight:400">Log out</button></nav><span>© TravelBuddy · demo with sample data</span></div></footer>`;
+            <footer class="footer"><div class="footer-inner">${logo('home.html')}<nav aria-label="Footer"><a href="#">Help</a><a href="#">Privacy</a><a href="#">Terms</a><button type="button" class="link-btn" data-logout style="color:var(--color-muted);font-weight:400">Log out</button></nav><span>© TravelBuddy · ${TB.session.isDemo ? 'demo with sample data' : 'test version'}</span></div></footer>`;
         const bar = root.querySelector('.topbar-inner');
         const main = root.querySelector('#main');
         let first = true;
@@ -104,7 +106,7 @@ TB.shell = (() => {
             first = false;
         }
         TB.util.on(bar, 'click', '[data-user-menu]', (e, b) => userMenu(b));
-        TB.util.on(root, 'click', '[data-logout]', () => { TB.session.signOut(); location.href = 'index.html'; });
+        TB.util.on(root, 'click', '[data-logout]', async () => { await TB.session.signOut(); location.href = 'index.html'; });
         draw();
         TB.store.subscribe(draw);
     }

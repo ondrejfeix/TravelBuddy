@@ -8,7 +8,7 @@ res = []
 def check(name, ok, info=''):
     res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (f'  [{info}]' if not ok and info else ''))
 
-def state(pg): return pg.evaluate("JSON.parse(localStorage.getItem('travelbuddy.v1'))")
+def state(pg): return pg.evaluate("JSON.parse(JSON.stringify(TB.store.state))")
 
 def signup(pg, name, email):
     pg.goto(U('login.html') + '#signup'); pg.reload()
@@ -32,23 +32,30 @@ with sync_playwright() as p:
     pg.goto(U('login.html')); 
     check('login: default tab is Log in', pg.locator('#tab-login').get_attribute('aria-selected') == 'true')
     pg.fill('#li-email', 'nobody@example.com'); pg.fill('#li-pw', 'x'); pg.click('[data-login] button[type=submit]')
-    check('login: unknown email gives field error', pg.locator('#li-email-err').count() == 1)
+    check('login: unknown email gives field error', pg.locator('#li-email-err').count() == 1 and 'Wrong email or password.' in pg.locator('#li-email-err').inner_text())
     pg.click('[data-tab=signup]')
     pg.click('[data-signup] button[type=submit]')
     check('signup: required errors', pg.locator('.field-error').count() == 3)
     pg.fill('#su-name', 'A B'); pg.fill('#su-email', 'jakub@example.com'); pg.fill('#su-pw', 'short')
     pg.click('[data-signup] button[type=submit]')
-    check('signup: existing email + short password', 'exists' in pg.locator('#su-email-err').inner_text() and pg.locator('#su-pw-err').count() == 1)
+    check('signup: short password error', pg.locator('#su-pw-err').count() == 1)
+    pg.fill('#su-pw', 'longenough1'); pg.click('[data-signup] button[type=submit]'); pg.wait_for_selector('#su-email-err')
+    check('signup: existing email', 'exists' in pg.locator('#su-email-err').inner_text())
     pg.click('#su-email-err [data-goto-login]')
     check('signup: switch to Log in keeps email', pg.locator('#tab-login').get_attribute('aria-selected') == 'true' and pg.input_value('#li-email') == 'jakub@example.com')
 
+    # --- Jakub invites nova@example.com by email (no account yet) -> she signs up -> invitation waiting
+    pg.goto(U('people.html') + '?as=u-jakub'); pg.wait_for_selector('[data-invite]')
+    pg.click('[data-invite]'); pg.fill('#pp-emails', 'nova@example.com'); pg.click('.dialog button:has-text("Send")')
+    pg.wait_for_selector('.toasts :text("Invitation sent")'); pg.evaluate("TB.store.saved()")
+    pg.evaluate("TB.session.signOut()")
     # --- sign up new user -> first visit -> join
     signup(pg, 'Nova Tester', 'nova@example.com')
     check('signup lands on first-visit home', pg.locator('h1').inner_text().startswith('Welcome, Nova') and pg.locator('.hm-create').count() == 1)
-    check("Tereza's invitation is shown", 'Tereza' in pg.locator('.hm-inv').inner_text() and 'Lisbon and around' in pg.locator('.hm-inv').inner_text())
+    check("Jakub's invitation is shown", 'Jakub' in pg.locator('.hm-inv').inner_text() and 'Lisbon and around' in pg.locator('.hm-inv').inner_text())
     st = state(pg); nova = [u for u in st['users'] if u['email'] == 'nova@example.com'][0]
     lis = [t for t in st['trips'] if t['id'] == 't-lisbon'][0]
-    check('store: user, invitation and invited member created', any(i['toUserId'] == nova['id'] and i['fromUserId'] == 'u-tereza' and i['status'] == 'pending' for i in st['invitations']) and any(m['userId'] == nova['id'] and m['status'] == 'invited' for m in lis['members']))
+    check('store: user, invitation and invited member created', any(i['toUserId'] == nova['id'] and i['fromUserId'] == 'u-jakub' and i['status'] == 'pending' for i in st['invitations']) and any(m['userId'] == nova['id'] and m['status'] == 'invited' for m in lis['members']))
     # invite code error (still first visit)
     pg.fill('#hm-code', 'travelbuddy.app/join/nope-0000'); pg.click('[data-code-form] button')
     check('invite code: unknown -> field error', pg.locator('#hm-code-err').count() == 1)
@@ -112,18 +119,18 @@ with sync_playwright() as p:
     signup(pg, 'Tpl User', 'tpl@example.com')
     pg.click('[data-tpl=tpl-hike]')
     check('template prefills form', pg.input_value('#hm-name') == 'Hiking weekend' and pg.locator('#hm-from').input_value() != '' and pg.locator('[data-act=hiking]').get_attribute('aria-pressed') == 'true')
-    pg.click('.hm-side [data-sample]'); pg.wait_for_url('**/trip.html?trip=t-lisbon')
+    pg.click('.hm-side [data-sample]'); pg.wait_for_url('**/trip.html?trip=t-lisbon*')
     check('sample trip joins', 'joined' in json.dumps([m for m in [t for t in state(pg)['trips'] if t['id'] == 't-lisbon'][0]['members'] if m['status'] == 'joined' and m['userId'].startswith('u-') and m['userId'] not in ('u-jakub',)][-1]))
 
     # --- switch user list
     pg.goto(U('login.html') + '?switch=1')
     check('switch: list first with heading', pg.locator('main > *:nth-child(2) h2').text_content() == 'Switch user' and pg.locator('[data-signin]').count() == 10)
-    pg.click('[data-signin=u-eliska]'); pg.wait_for_url('**/home.html')
+    pg.click('[data-signin=u-eliska]'); pg.wait_for_url('**/home.html*')
     check('demo sign-in works', 'Eliška' in pg.locator('.userbox').inner_text())
     pg.goto(U('login.html'))
     check('signed-in notice', 'signed in as' in pg.locator('.lg-notice').inner_text())
     check('index shows Open my trips when signed in', (pg.goto(U('index.html')) and pg.locator('.ix-top a[href="home.html"]').count() == 1))
-    pg.click('[data-hero-cta] [data-sample]'); pg.wait_for_url('**/trip.html?trip=t-lisbon')
+    pg.click('[data-hero-cta] [data-sample]'); pg.wait_for_url('**/trip.html?trip=t-lisbon*')
     check('sample trip button signs in as jakub', pg.evaluate("TB.session.userId()") == 'u-jakub')
     check('no console errors', not errs, errs[:3])
     b.close()

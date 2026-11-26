@@ -16,7 +16,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('console', lambda m: m.type in ('error', 'warning') and errs.append(m.text))
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    state = lambda: pg.evaluate("JSON.parse(localStorage.getItem('travelbuddy.v1'))")
+    state = lambda: pg.evaluate("JSON.parse(JSON.stringify(TB.store.state))")
     trip = lambda: next(t for t in state()['trips'] if t['id'] == 't-lisbon')
     calc = lambda expr: pg.evaluate(f"(()=>{{const t=TB.store.trip('t-lisbon');return {expr}}})()")
     def open_(page, who='u-jakub', extra=''):
@@ -106,7 +106,7 @@ with sync_playwright() as p:
     open_('people.html')
     pg.click('[data-copy] >> nth=0')
     check('copy link toast', 'copied' in pg.inner_text('.toasts'))
-    check('invite link text', pg.input_value('#pp-link') == 'travelbuddy.app/join/lis-7f3k')
+    check('invite link text', pg.input_value('#pp-link') == (ROOT / 'home.html').as_uri() + '?join=lis-7f3k')
     pg.click('[data-edit-plan]'); check('toggle members can edit plan', trip()['settings']['membersCanEditPlan'] is False)
     old = trip()['settings']['inviteCode']; pg.click('[data-newlink]'); check('new invite link', trip()['settings']['inviteCode'] != old)
     pg.click('[data-invite]'); pg.fill('#pp-emails', 'not-an-email'); pg.click('.dialog button:has-text("Send")')
@@ -114,9 +114,10 @@ with sync_playwright() as p:
     pg.fill('#pp-emails', 'new.person@example.com, jakub@example.com, david@example.com'); pg.click('.dialog button:has-text("Send")')
     s = state(); t = trip()
     nu = next((u for u in s['users'] if u['email'] == 'new.person@example.com'), None)
+    check('invited email without account -> pseudo user id', nu and nu['id'] == 'invite:new.person@example.com')
     check('invite new email -> Invited member + user + invitation', nu and nu['name'] == 'New Person' and any(m['userId'] == nu['id'] and m['status'] == 'invited' for m in t['members']) and any(i['toUserId'] == nu['id'] and i['status'] == 'pending' for i in s['invitations']))
     check('toast + row shows Invited', 'Invitation sent to 1 person' in pg.inner_text('.toasts') and 'New Person' in pg.inner_text('.pp-table') and pg.locator(f'[data-member="{nu["id"]}"]:has-text("Invited")').count() == 1)
-    pg.click('[data-resend] >> nth=0'); check('resend toast', 'sent again' in pg.inner_text('.toasts'))
+    pg.click('[data-resend] >> nth=0'); check('resend toast', 'waiting on their Home page' in pg.inner_text('.toasts'))
     pg.select_option('[data-role="u-martin"]', 'co-organiser')
     check('change role', next(m for m in trip()['members'] if m['userId'] == 'u-martin')['role'] == 'co-organiser')
     # remove member (unassign packing, keep expenses)
@@ -150,7 +151,8 @@ with sync_playwright() as p:
     check('member added expense (payer = me)', ex['title'] == 'Coffee' and ex['paidBy'] == 'u-eliska' and len(ex['splitBetween']) == 10)
     # leave trip
     open_('people.html', 'u-eliska'); pg.click('[data-leave]'); pg.click('.dialog button:has-text("Leave trip")'); pg.wait_for_url('**/home.html**')
-    check('leave trip -> home, removed', all(m['userId'] != 'u-eliska' for m in trip()['members']))
+    check('leave trip -> home, trip gone from my data', all(t['id'] != 't-lisbon' for t in state()['trips']))
+    open_('trip.html'); check('leave trip: removed from members', all(m['userId'] != 'u-eliska' for m in trip()['members']))
     # delete trip as organiser
     open_('trip.html'); pg.click('[data-trip-menu]'); pg.click('.menu button:has-text("Delete trip")'); pg.click('.dialog button:has-text("Delete trip")'); pg.wait_for_url('**/home.html**')
     check('delete trip (organiser) -> home', all(t['id'] != 't-lisbon' for t in state()['trips']))

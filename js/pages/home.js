@@ -6,6 +6,9 @@
  *      "Inside every trip", phone-app note, empty "Your trips", FAQ.
  *   WITH TRIPS: "Welcome back", Plan a new trip (dialog), Upcoming cards (nearest one big, with
  *      TB.map.svg), Invitations, Past trips.
+ * Demo mode only (TB.session.isDemo): sample-trip card / "Explore the sample trip". Real accounts start
+ * empty: "Plan your first trip" + "Got an invite link?".
+ * Join by link or code (box or ?join=CODE in the URL): TB.backend.joinByCode, then TB.store.reload().
  * Creating a trip builds the full data-model shape (see js/data/seed.js header) and opens it.
  * Uses: TB.shell.home, TB.store.update/uid, TB.session, TB.perm, TB.calc (packing, balances, tripState,
  *       daysToGo), TB.ui (avatar, avatarStack, bar, money, dialog, toast), TB.map.svg, TB.seed.templates /
@@ -33,6 +36,7 @@ TB.page('home', () => {
     let formErrors = {};
     let linkError = '';
     let linkDraft = '';
+    let joining = false;
     let skipRead = false;   // true when draft was just set programmatically (template)
 
     /* ---------- data helpers ---------- */
@@ -66,21 +70,57 @@ TB.page('home', () => {
         });
         TB.ui.toast('Invitation declined');
     }
-    function joinByCode(raw, uid) {
-        const text = raw.trim().toLowerCase();
-        if (!text) return 'Paste an invite link or code first.';
-        const t = TB.store.state.trips.find((x) => x.settings && x.settings.inviteCode && text.includes(x.settings.inviteCode.toLowerCase()));
-        if (!t) return 'We could not find a trip for this link or code. Check it and try again.';
-        if (TB.perm.joined(t, uid)) { goTrip(t.id); return ''; }
-        if (t.settings.inviteValidUntil && t.settings.inviteValidUntil < TB.util.today()) return 'This invite link has expired. Ask the organiser for a new one.';
-        joinTrip(t.id, uid);
+    // a full link (…home.html?join=CODE), the old travelbuddy.app/join/CODE form, or a bare code
+    function extractCode(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return '';
+        let m = text.match(/[?&]join=([^&#\s]+)/i);
+        if (m) return decodeURIComponent(m[1]);
+        m = text.match(/\/join\/([^/?#\s]+)/i);
+        if (m) return decodeURIComponent(m[1]);
+        return text.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
+    }
+    // returns an error message, or '' (and navigates to the trip) on success
+    async function joinByCode(raw, uid) {
+        const code = extractCode(raw);
+        if (!code) return 'Paste an invite link or code first.';
+        let r;
+        try { r = await TB.backend.joinByCode(code); } catch (e) { r = { error: (e && e.message) || 'Could not join the trip. Try again.' }; }
+        if (r.error === 'not_found') return 'We could not find a trip for this link or code. Check it and try again.';
+        if (r.error === 'expired') return 'This invite link has expired. Ask the organiser for a new one.';
+        if (r.error || !r.tripId) return r.error || 'Could not join the trip. Try again.';
+        const before = TB.store.trip(r.tripId);
+        const wasJoined = !!(before && TB.perm.joined(before, uid));
+        await TB.store.saved();
+        await TB.store.reload();
+        if (!wasJoined && TB.store.trip(r.tripId)) TB.store.update(() => {}, { trip: r.tripId, activity: 'joined the trip' });
+        goTrip(r.tripId);
         return '';
     }
-    function exploreSample(uid) {
-        const t = TB.store.trip('t-lisbon');
-        if (!t) { TB.ui.toast('The sample trip is not available'); return; }
-        if (TB.perm.joined(t, uid)) { goTrip(t.id); return; }
-        joinTrip(t.id, uid, { toast: 'You joined the sample trip' });
+    async function runJoin(raw) {
+        if (joining) return;
+        joining = true; linkDraft = raw; linkError = '';
+        TB.store.update(() => {});
+        const err = await joinByCode(raw, TB.session.userId());
+        if (err) {
+            joining = false; linkError = err;
+            TB.store.update(() => {});
+            const el = qs('#hm-code'); if (el) el.focus();
+            if (!qs('#hm-code')) TB.ui.toast(err);
+        }
+    }
+    async function exploreSample(uid) {
+        if (!TB.session.isDemo) return;
+        const known = TB.store.trip('t-lisbon');
+        if (known && TB.perm.joined(known, uid)) { goTrip(known.id); return; }
+        const seedTrip = TB.seed.state().trips.find((t) => t.id === 't-lisbon');
+        const r = seedTrip ? await TB.backend.joinByCode(seedTrip.settings.inviteCode) : { error: 'not_found' };
+        if (!r.tripId) { TB.ui.toast('The sample trip is not available'); return; }
+        await TB.store.saved();
+        await TB.store.reload();
+        TB.store.update(() => {}, { trip: r.tripId, activity: 'joined the trip' });
+        TB.ui.toast('You joined the sample trip');
+        setTimeout(() => goTrip(r.tripId), 900);
     }
 
     function validateTrip(v) {
@@ -173,25 +213,32 @@ TB.page('home', () => {
             ${TB.ui.bar(done * 20, { label: `${done} of 5 steps done` })}
             <ol class="hm-checks">${items.map(([t, s, ok], i) => `<li class="${ok ? 'done' : ''}"><span class="hm-num" aria-hidden="true">${ok ? '✓' : i + 1}</span><span><strong>${t}</strong><span class="small muted">${s}</span></span><span class="sr-only">${ok ? '(done)' : '(not done yet)'}</span></li>`).join('')}</ol></section>`;
     }
+    function codeCard() {
+        return `<section class="card hm-code"><h2>Got an invite link?</h2><form data-code-form novalidate><div class="field"><label for="hm-code" class="muted" style="font-weight:400">Paste the link or code to join a friend's trip</label><input class="input" id="hm-code" placeholder="Invite link or code" value="${esc(linkDraft)}"${linkError ? ' aria-invalid="true" aria-describedby="hm-code-err"' : ''}>${linkError ? `<span class="field-error" id="hm-code-err" role="alert">${esc(linkError)}</span>` : ''}</div><button type="submit" class="btn" style="align-self:flex-start"${joining ? ' disabled' : ''}>${joining ? 'Joining…' : 'Join'}</button></form></section>`;
+    }
+    function sampleCard() {
+        if (!TB.session.isDemo) return '';
+        return `<section class="card card-flush hm-sample"><div class="hm-sample-art" aria-hidden="true"><svg viewBox="0 0 300 100" preserveAspectRatio="none" width="100%" height="100%"><rect width="300" height="100" fill="var(--color-map-land)"/><path d="M0 84 C60 72 120 90 190 78 C240 70 270 76 300 70 L300 100 L0 100Z" fill="var(--color-map-water)"/><path d="M40 40 L90 16 L190 40" fill="none" stroke="var(--color-day-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 74 L110 78 L170 56 L205 40" fill="none" stroke="var(--color-day-2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M190 40 L215 50 L240 22" fill="none" stroke="var(--color-day-1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                    <div class="hm-sample-b"><h2>Not sure where to start?</h2><p class="small muted">Look around a finished sample trip – 4 days in Lisbon with 10 friends.</p><button type="button" class="btn btn-sm" data-sample>${TB.icon('compass', 16)}Explore the sample trip</button></div></section>`;
+    }
     function firstVisit(me) {
         const invs = pendingInvs(me.id);
         const tpl = TB.seed.templates.map((t) => `<article class="card hm-tpl" style="--c:${esc(t.color)}"><h3>${esc(t.name)}</h3><p class="small"><strong>${plural(t.days, 'day', 'days')} · ${plural(t.items.length, 'item', 'items')}</strong></p><p class="small muted">${esc(t.items.slice(0, 4).join(', ').toLowerCase().replace(/^./, (c) => c.toUpperCase()))}…</p><button type="button" class="btn btn-sm" data-tpl="${esc(t.id)}">Use template</button></article>`).join('');
         const inside = [['bag', 'Packing list', 'Who brings what, ✓ when packed, your own list in one tap.'], ['map', 'Itinerary & map', 'Each day on the map in its own colour, with times and bookings.'], ['coin', 'Budget', "Shared costs, everyone's trip account, the fewest payments to settle up."], ['book', 'Journal', 'Days and places filled in from the plan – add words and photos.']];
-        return `<header class="hm-head"><div><h1>Welcome, ${esc(me.name.split(' ')[0])}</h1><p class="muted hm-lead">Start a trip for your group, or join one you've been invited to.</p></div></header>
+        return `<header class="hm-head"><div><h1>Welcome, ${esc(me.name.split(' ')[0])}</h1><p class="muted hm-lead">Plan your first trip, or join one with an invite link.</p></div></header>
         <div class="hm-top">
-            <section class="card hm-create" id="plan" aria-labelledby="hm-plan"><h2 id="hm-plan">Plan a new trip</h2><p class="small muted">Just the basics – you can change everything later.</p>
+            <section class="card hm-create" id="plan" aria-labelledby="hm-plan"><h2 id="hm-plan">Plan your first trip</h2><p class="small muted">Just the basics – you can change everything later.</p>
                 <form data-create-form novalidate>${createForm('hm')}<div class="hm-foot"><span class="small muted">Next: invite your friends with a link.</span><button type="submit" class="btn btn-primary">Create trip</button></div></form></section>
             <div class="hm-side">
                 ${invSection(invs, true)}
-                <section class="card hm-code"><h2>Got an invite link?</h2><form data-code-form novalidate><div class="field"><label for="hm-code" class="muted" style="font-weight:400">Paste it to join a friend's trip</label><input class="input" id="hm-code" placeholder="travelbuddy.app/join/…" value="${esc(linkDraft)}"${linkError ? ' aria-invalid="true" aria-describedby="hm-code-err"' : ''}>${linkError ? `<span class="field-error" id="hm-code-err" role="alert">${esc(linkError)}</span>` : ''}</div><button type="submit" class="btn" style="align-self:flex-start">Join</button></form></section>
-                <section class="card card-flush hm-sample"><div class="hm-sample-art" aria-hidden="true"><svg viewBox="0 0 300 100" preserveAspectRatio="none" width="100%" height="100%"><rect width="300" height="100" fill="var(--color-map-land)"/><path d="M0 84 C60 72 120 90 190 78 C240 70 270 76 300 70 L300 100 L0 100Z" fill="var(--color-map-water)"/><path d="M40 40 L90 16 L190 40" fill="none" stroke="var(--color-day-3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 74 L110 78 L170 56 L205 40" fill="none" stroke="var(--color-day-2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M190 40 L215 50 L240 22" fill="none" stroke="var(--color-day-1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                    <div class="hm-sample-b"><h2>Not sure where to start?</h2><p class="small muted">Look around a finished sample trip – 4 days in Lisbon with 10 friends.</p><button type="button" class="btn btn-sm" data-sample>${TB.icon('compass', 16)}Explore the sample trip</button></div></section>
+                ${codeCard()}
+                ${sampleCard()}
             </div>
         </div>
         <div class="hm-steps">${[['cal', 'Step 1', 'Create the trip', "Name, place and dates. Pick what you'll do."], ['mail', 'Step 2', 'Invite your group', 'Send one link. Friends join in a tap.'], ['pin', 'Step 3', 'Plan it together', 'Split the packing list, plan the days on a map, share costs.']].map(([i, a, b, c]) => `<div class="hm-step"><span class="hm-ico">${TB.icon(i, 20)}</span><div><p class="label" style="color:var(--color-primary)">${a}</p><strong>${b}</strong><p class="small muted">${c}</p></div></div>`).join('')}</div>
         ${checklist(me.id)}
         <section aria-labelledby="hm-tpl"><h2 id="hm-tpl" class="hm-h2">Start from a template</h2><p class="muted small">A ready packing list and a day structure – change anything once it's yours.</p><div class="hm-grid4">${tpl}</div></section>
-        <section aria-labelledby="hm-in"><div class="card-head"><div><h2 id="hm-in" class="hm-h2">Inside every trip</h2><p class="muted small">Everything your group plans lives in one place.</p></div><button type="button" class="link-btn small" data-sample>See it in the sample trip</button></div>
+        <section aria-labelledby="hm-in"><div class="card-head"><div><h2 id="hm-in" class="hm-h2">Inside every trip</h2><p class="muted small">Everything your group plans lives in one place.</p></div>${TB.session.isDemo ? '<button type="button" class="link-btn small" data-sample>See it in the sample trip</button>' : ''}</div>
             <div class="hm-grid4">${inside.map(([i, t, d]) => `<article class="card hm-in"><span class="hm-ico">${TB.icon(i, 20)}</span><h3>${t}</h3><p class="small muted">${d}</p></article>`).join('')}</div></section>
         <section class="card card-tight hm-phone"><span class="hm-ico">${TB.icon('phone', 20)}</span><div class="hm-phone-t"><strong>On the trip, use the phone app</strong><p class="small muted">Today's plan and the map work offline. Note expenses and write the journal on the way.</p></div><span class="chip">Coming soon</span></section>
         <section aria-labelledby="hm-yt"><h2 id="hm-yt" class="hm-h2">Your trips</h2><div class="empty" style="margin-top:12px"><span aria-hidden="true">${TB.icon('bag', 22)}</span><strong>No trips yet</strong><span class="small">Trips you create or join will show up here – upcoming first, then past trips with their journals.</span></div></section>
@@ -240,6 +287,7 @@ TB.page('home', () => {
         <section aria-labelledby="hm-up"><h2 id="hm-up" class="hm-h2">Upcoming</h2>
             ${upcoming.length ? `<div class="hm-trips">${bigCard(upcoming[0], me.id)}<div class="hm-smalls">${upcoming.slice(1).map((t) => smallCard(t, me.id)).join('')}</div></div>` : '<div class="empty" style="margin-top:12px"><strong>Nothing planned yet</strong><span class="small">Plan a new trip and it will show up here.</span></div>'}</section>
         <section aria-labelledby="hm-inv"><h2 id="hm-inv" class="hm-h2">Invitations</h2>${invSection(invs, false)}</section>
+        <section aria-labelledby="hm-join"><h2 id="hm-join" class="sr-only">Join a trip</h2>${codeCard()}</section>
         ${past.length ? `<section aria-labelledby="hm-past"><h2 id="hm-past" class="hm-h2">Past trips</h2><div class="hm-pasts">${past.map(pastCard).join('')}</div></section>` : ''}`;
     }
 
@@ -259,9 +307,7 @@ TB.page('home', () => {
             });
             on(main, 'submit', '[data-code-form]', (e) => {
                 e.preventDefault();
-                linkDraft = qs('#hm-code', main).value;
-                linkError = joinByCode(linkDraft, TB.session.userId());
-                if (linkError) { TB.store.update(() => {}); const el = qs('#hm-code', main); if (el) el.focus(); }
+                runJoin(qs('#hm-code', main).value);
             });
             on(main, 'click', '[data-join-inv]', (e, b) => {
                 const inv = TB.store.state.invitations.find((i) => i.id === b.dataset.joinInv);
@@ -274,6 +320,14 @@ TB.page('home', () => {
             if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 0);
         }
     });
+
+    // ?join=CODE in the URL: join at once, and take the parameter out of the address
+    const autoJoin = TB.util.param('join');
+    if (autoJoin && TB.session.user()) {
+        const q = new URLSearchParams(location.search); q.delete('join');
+        history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+        runJoin(autoJoin);
+    }
 
     function redrawForm(scope) {   // re-render only the form to show errors, keep everything else
         const host = qs('[data-create]', scope);

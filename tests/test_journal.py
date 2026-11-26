@@ -17,7 +17,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('console', lambda m: m.type in ('error', 'warning') and errs.append(m.text))
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    journal = lambda: pg.evaluate("JSON.parse(localStorage.getItem('travelbuddy.v1')).trips.find(t=>t.id==='t-lisbon').journal")
+    journal = lambda: pg.evaluate("JSON.parse(JSON.stringify(TB.store.state)).trips.find(t=>t.id==='t-lisbon').journal")
 
     pg.goto(url('journal.html')); pg.evaluate('localStorage.clear()'); pg.goto(url('journal.html'))
     # ---- step 1
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     pg.click('[data-redo]')
     check('redo re-applies', json.dumps(journal()['pages']) == pages_now)
     check('status shows saved', 'Saved' in pg.locator('[data-status]').inner_text())
-    act = pg.evaluate("JSON.parse(localStorage.getItem('travelbuddy.v1')).trips.find(t=>t.id==='t-lisbon').activity.filter(a=>a.text==='edited the journal').length")
+    act = pg.evaluate("JSON.parse(JSON.stringify(TB.store.state)).trips.find(t=>t.id==='t-lisbon').activity.filter(a=>a.text==='edited the journal').length")
     check('one "edited the journal" activity per visit', act == 1, act)
     # zoom
     pg.click('[data-zoom="1"]')

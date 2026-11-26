@@ -10,7 +10,6 @@ TB.page('people', () => {
     const C = TB.calc;
     const uname = (id) => (TB.store.user(id) || { name: 'Someone' }).name;
     const first = (id) => uname(id).split(' ')[0];
-    const COLORS = ['#24563F', '#A0632A', '#3B7EA1', '#8A5BB5', '#C2477A', '#23766C'];
     const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
     // remove a member from the trip: unassign from packing, drop pending invitations, keep expenses
@@ -24,10 +23,12 @@ TB.page('people', () => {
         s.invitations = (s.invitations || []).filter((i) => !(i.tripId === tripId && i.toUserId === userId && i.status === 'pending'));
     }
 
+    const joinUrl = (code) => new URL('home.html?join=' + encodeURIComponent(code), location.href).href;
+
     function inviteDialog(trip) {
         const uid = TB.session.userId();
         if (!TB.perm.canManagePeople(trip, uid)) return;
-        const d = TB.ui.dialog({ title: 'Invite people', body: `<div class="field"><label for="pp-emails">Email addresses</label><textarea class="textarea" id="pp-emails" name="emails" rows="4" placeholder="anna@example.com, petr@example.com" required aria-required="true"></textarea><span class="hint">Separate several addresses with commas, spaces or new lines. They can join with the invite link too.</span></div><p class="field-error" data-err hidden></p>`,
+        const d = TB.ui.dialog({ title: 'Invite people', body: `<div class="field"><label for="pp-emails">Email addresses</label><textarea class="textarea" id="pp-emails" name="emails" rows="4" placeholder="anna@example.com, petr@example.com" required aria-required="true"></textarea><span class="hint">Separate several addresses with commas, spaces or new lines. No emails are sent in this test version: people with an account see the invitation on their Home page; everyone else needs the invite link, and when they sign up with that email the invitation is waiting for them.</span></div><p class="field-error" data-err hidden></p>`,
             actions: [{ label: 'Cancel', value: 'cancel' }, { label: 'Send invitations', kind: 'primary', value: 'send' }] });
         d.onAction = (v, form) => {
             if (v !== 'send') return;
@@ -45,11 +46,10 @@ TB.page('people', () => {
                 list.forEach((email) => {
                     let u = s.users.find((x) => (x.email || '').toLowerCase() === email);
                     if (u && tt.members.some((m) => m.userId === u.id)) return;
-                    if (!u) {
-                        const part = email.split('@')[0].replace(/[._-]+/g, ' ').trim();
-                        const name = part.replace(/\b\w/g, (c) => c.toUpperCase()) || email;
-                        u = { id: TB.store.uid('u'), name, email, color: COLORS[s.users.length % COLORS.length] };
-                        s.users.push(u);
+                    if (!u) {   // no (visible) account: stand-in user, the backend links it when they sign up
+                        u = s.users.find((x) => x.id === 'invite:' + email);
+                        if (!u) { u = TB.model.pseudoUser('invite:' + email); s.users.push(u); }
+                        if (tt.members.some((m) => m.userId === u.id)) return;
                     }
                     tt.members.push({ userId: u.id, role: 'member', status: 'invited', invitedAt: TB.util.today() });
                     s.invitations = s.invitations || [];
@@ -67,7 +67,7 @@ TB.page('people', () => {
         const invited = trip.members.filter((m) => m.status !== 'joined');
         const bal = C.balances(trip);
         const S = trip.settings || {};
-        const link = `travelbuddy.app/join/${S.inviteCode || ''}`;
+        const link = joinUrl(S.inviteCode || '');
         const canRole = (target) => TB.perm.canChangeRole(trip, uid, target);
 
         const rows = trip.members.map((m) => {
@@ -107,7 +107,7 @@ TB.page('people', () => {
         if (ctx.first) {
             const cur = () => TB.store.trip(TB.session.tripId());
             const me = () => TB.session.userId();
-            const copy = () => { const t = cur(); TB.ui.copy(`travelbuddy.app/join/${t.settings.inviteCode}`).then(() => TB.ui.toast('Invite link copied'), () => TB.ui.toast('Invite link copied')); };
+            const copy = () => { const t = cur(); TB.ui.copy(joinUrl(t.settings.inviteCode)).then(() => TB.ui.toast('Invite link copied'), () => TB.ui.toast('Invite link copied')); };
             TB.util.on(main, 'click', '[data-copy]', copy);
             TB.util.on(main, 'click', '[data-invite]', () => inviteDialog(cur()));
             TB.util.on(main, 'click', '[data-newlink]', () => {
@@ -130,7 +130,7 @@ TB.page('people', () => {
                 TB.store.update((s) => { s.trips.find((x) => x.id === t.id).members.find((m) => m.userId === target).role = r; }, { trip: t.id, activity: `made ${first(target)} ${TB.perm.roleLabel(r).toLowerCase()}` });
                 TB.ui.toast(`${first(target)} is now ${TB.perm.roleLabel(r).toLowerCase()}`);
             });
-            TB.util.on(main, 'click', '[data-resend]', (e, b) => { if (TB.perm.canManagePeople(cur(), me())) TB.ui.toast(`Invitation sent again to ${first(b.dataset.resend)}`); });
+            TB.util.on(main, 'click', '[data-resend]', (e, b) => { if (TB.perm.canManagePeople(cur(), me())) TB.ui.toast('The invitation is waiting on their Home page'); });
             TB.util.on(main, 'click', '[data-cancel-invite]', (e, b) => {
                 const t = cur(); const target = b.dataset.cancelInvite; if (!TB.perm.canManagePeople(t, me())) return;
                 TB.store.update((s) => removeMember(s, t.id, target), { trip: t.id, activity: `cancelled the invitation of ${first(target)}`, undo: true });
